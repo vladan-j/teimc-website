@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TEI MC — Next.js sajt
 
-## Getting Started
+Migracija statičnog HTML sajta u Next.js 16 (App Router, TypeScript).
+Sve postojeće stranice su sačuvane, navigacija je povezana, dodat je toggle
+tamne/svijetle teme i forma za upit na stranici proizvoda.
 
-First, run the development server:
+## Lokalni razvoj
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# otvori http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Build
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm run start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Dodavanje novog proizvoda
 
-## Learn More
+1. Otvori `lib/products.ts`.
+2. Dodaj novi `Product` objekat u `PRODUCTS` niz — `slug`, `brand`, `category`, `title`, `subtitle`, `heroImage`, `keyMetrics`, `characteristics`, `specVariants`, `gallery`.
+3. Stavi sliku proizvoda u `public/assets/` ili koristi URL na CDN.
+4. Stranica je automatski generisana na `/proizvodi/<slug>` zahvaljujući `generateStaticParams`.
 
-To learn more about Next.js, take a look at the following resources:
+## Tema (light / dark)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Tema se prebacuje dugmetom u topstripu i mobilnom meniju. Preferenca se čuva u
+`localStorage` pod ključem `teimc-theme`. Inline skript u `app/components/ThemeScript.tsx`
+sprečava blic pogrešne teme pri prvom učitavanju.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Light je default. Dark se aktivira preko `[data-theme="dark"]` na `<html>` elementu
+i prepisuje sve CSS varijable u `app/globals.css` (vidi vrh fajla).
 
-## Deploy on Vercel
+## Forma za upit
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Komponenta: `app/components/InquiryForm.tsx`.
+Server Action: `app/actions/inquiry.ts`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Bez `RESEND_API_KEY`, server action samo loguje upit u konzolu (vidljiv u Vercel
+Logs). Sa `RESEND_API_KEY`, šalje pravi mail na `INQUIRY_TO_EMAIL` (default
+`bojansavic@ad-kraft.com`).
+
+Vidi `.env.example` za sve varijable.
+
+## Deploy na Vercel
+
+1. Push repo na GitHub.
+2. Na Vercel dashboardu klikni "New Project" → importuj repo → odaberi
+   `next-app/` kao Root Directory.
+3. Framework Preset: Next.js (auto-detektovano).
+4. U **Environment Variables** dodaj (opcionalno za email):
+   - `RESEND_API_KEY` — sa https://resend.com/api-keys
+   - `INQUIRY_TO_EMAIL` (default `bojansavic@ad-kraft.com`)
+   - `INQUIRY_FROM_EMAIL` (mora biti verifikovan u Resend-u)
+5. Klikni Deploy. Build traje ~1 minut.
+
+### Custom domena
+
+Settings → Domains → Add. Vercel će dati DNS uputstva.
+
+## Struktura
+
+```
+app/
+  layout.tsx           Root layout (header + footer + theme script)
+  page.tsx             Početna
+  globals.css          Svi stilovi (light + dark override + form + lightbox)
+  components/          Shared React komponente
+  actions/             Server Actions (inquiry.ts)
+  proizvodi/
+    page.tsx           Listing kategorija
+    [slug]/page.tsx    Detalj proizvoda (sa formom)
+  kategorije/[slug]/   Listing modela u kategoriji
+  brendovi/
+    page.tsx           Listing brendova
+    [slug]/page.tsx    Detalj brenda
+  kontakt/             Kontakt + globalna forma
+  o-nama/              O kompaniji
+  servis/              Servis stranica
+  vijesti/             Vijesti (placeholder)
+  lager/               Lager (placeholder)
+lib/
+  types.ts             TS tipovi
+  products.ts          Podaci o proizvodima
+  categories.ts        Kategorije
+  brands.ts            Brendovi
+  nav.ts               Glavna navigacija
+public/
+  assets/              Sve slike i ikone iz originalnog sajta
+```
